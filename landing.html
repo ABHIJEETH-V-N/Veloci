@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VELOCI // SOVEREIGN_RECURSION</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lenis/1.0.33/lenis.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;800&family=Inter:wght@900&display=swap" rel="stylesheet">
+    <style>
+        :root { --green: #00ff41; --bg: #030303; }
+        body { background-color: var(--bg); color: #fff; font-family: 'JetBrains Mono', monospace; overflow-x: hidden; }
+        .inter-black { font-family: 'Inter', sans-serif; font-weight: 900; letter-spacing: -0.07em; }
+        
+        /* Smooth Layout */
+        .section-padding { padding: 10vw 5vw; }
+        
+        /* The Power Rack Docking */
+        .rack-container { max-width: 1000px; margin: 0 auto; position: relative; }
+        .slot-wrapper {
+            position: relative; height: 110px; margin-bottom: 24px;
+            background: rgba(255,255,255,0.02); border-radius: 8px;
+            border: 1px solid #111; display: flex; align-items: center;
+            overflow: hidden;
+        }
+        .dock-module {
+            position: absolute; left: -110%; width: 98%; height: 86px; 
+            background: #0a0a0a; border: 1px solid #222; border-radius: 6px;
+            display: flex; align-items: center; padding: 0 30px;
+            z-index: 10; transition: border-color 0.4s;
+        }
+        .status-light {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #1a1a1a; margin-left: auto;
+        }
+        .active-light { background: var(--green); box-shadow: 0 0 15px var(--green); }
+        .active-border { border-color: var(--green) !important; }
+
+        /* Typography */
+        .outline-text {
+            color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <section class="min-h-screen flex flex-col justify-between p-8">
+        <nav class="flex justify-between items-center text-[10px] uppercase tracking-[0.5em] opacity-50">
+            <span>Kernel_v0.9 // Stable</span>
+            <span>Shinjuku_Engineering</span>
+        </nav>
+        
+        <div class="mt-20">
+            <h1 class="inter-black text-[15vw] leading-[0.8] uppercase">VELOCI<span class="text-green-500">.</span></h1>
+            <h2 class="outline-text inter-black text-[15vw] leading-[0.8] uppercase">RECURSIVE</h2>
+        </div>
+
+        <div class="flex flex-col md:flex-row justify-between items-end gap-10 border-t border-white/10 pt-10">
+            <p class="max-w-md text-zinc-500 text-sm leading-relaxed">
+                The first sovereign framework where the DB is a product and the ORM is a plugin. Built in raw Rust for sub-millisecond recursion.
+            </p>
+            <div class="text-right">
+                <span class="block text-4xl inter-black">2.4M</span>
+                <span class="text-[10px] text-zinc-600 uppercase">Requests_Per_Second</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-padding bg-[#050505]">
+        <div class="mb-20">
+            <span class="text-green-500 mono text-xs">01_ARCHITECTURE</span>
+            <h3 class="inter-black text-6xl uppercase mt-4">Module_Docking</h3>
+        </div>
+
+        <div class="rack-container">
+            <div class="slot-wrapper" id="t1"><div class="dock-module" id="m1">
+                <span class="text-zinc-800 font-bold mr-6">01</span>
+                <div><p class="font-bold uppercase">Shield.rs</p><p class="text-[9px] text-zinc-600">AUTH_LAYER</p></div>
+                <div class="status-light" id="l1"></div>
+            </div></div>
+
+            <div class="slot-wrapper" id="t2"><div class="dock-module" id="m2">
+                <span class="text-zinc-800 font-bold mr-6">02</span>
+                <div><p class="font-bold uppercase text-blue-500">Instantax</p><p class="text-[9px] text-zinc-600">REALTIME_BUS</p></div>
+                <div class="status-light" id="l2"></div>
+            </div></div>
+
+            <div class="slot-wrapper" id="t3"><div class="dock-module" id="m3">
+                <span class="text-zinc-800 font-bold mr-6">03</span>
+                <div><p class="font-bold uppercase text-amber-500">Clove_ORM</p><p class="text-[9px] text-zinc-600">PLUGIN_INTERFACE</p></div>
+                <div class="status-light" id="l3"></div>
+            </div></div>
+
+            <div class="slot-wrapper" id="t4"><div class="dock-module" id="m4">
+                <span class="text-zinc-800 font-bold mr-6">04</span>
+                <div><p class="font-bold uppercase">Methane</p><p class="text-[9px] text-zinc-600">ADMIN_UI</p></div>
+                <div class="status-light" id="l4"></div>
+            </div></div>
+        </div>
+    </section>
+
+    <section class="section-padding">
+        <div class="grid grid-cols-12 gap-10">
+            <div class="col-span-12 md:col-span-5">
+                <h3 class="inter-black text-5xl uppercase mb-10">Recursive<br/>Logic_Bus</h3>
+                <p class="text-zinc-500 text-sm leading-relaxed mb-10">
+                    Traditional stacks use linear execution. Veloci uses a **recursive interlock**. When you dock the Clove Plugin, it doesn't just "talk" to the DB; it becomes a nested process within the Kernel.
+                </p>
+                
+            </div>
+            <div class="col-span-12 md:col-span-7 bg-zinc-900/20 border border-white/5 p-12">
+                <div class="mono text-[10px] text-zinc-700 mb-10 tracking-widest uppercase">System_State_Topology</div>
+                
+                <div class="mt-20 border-t border-white/5 pt-10">
+                    <div class="flex justify-between text-[10px] text-zinc-500 uppercase">
+                        <span>Latency_Floor: 0.04ms</span>
+                        <span>Sovereignty_Rating: 100%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-padding bg-white text-black">
+        <div class="mb-20 text-center">
+            <h3 class="inter-black text-7xl uppercase">The Ecosystem</h3>
+        </div>
+        <div class="grid grid-cols-12 gap-4">
+            <div class="col-span-12 md:col-span-8 bg-zinc-100 p-12 rounded-2xl">
+                <h4 class="text-4xl font-black mb-4">Clove DB Product</h4>
+                <p class="text-zinc-500">The primary product of the Veloci ecosystem. A recursive database that scales with your kernel depth.</p>
+            </div>
+            <div class="col-span-6 md:col-span-4 bg-zinc-100 p-12 rounded-2xl">
+                <h4 class="text-2xl font-bold">SafeForms</h4>
+                <p class="text-xs text-zinc-500 mt-2">Wire-level validation.</p>
+            </div>
+            <div class="col-span-6 md:col-span-4 bg-zinc-100 p-12 rounded-2xl">
+                <h4 class="text-2xl font-bold">Marrow</h4>
+                <p class="text-xs text-zinc-500 mt-2">Async SMTP egress.</p>
+            </div>
+            <div class="col-span-12 md:col-span-8 bg-black text-white p-12 rounded-2xl">
+                <h4 class="text-4xl font-black mb-4">Self-Hosting</h4>
+                <code class="bg-zinc-800 p-2 text-xs">curl -sL veloci.io/install | sh</code>
+            </div>
+        </div>
+    </section>
+
+    <footer class="p-10 border-t border-white/10 flex justify-between items-end">
+        <div>
+            <span class="inter-black text-4xl uppercase">Veloci.</span>
+            <p class="text-[10px] text-zinc-600 mt-4 tracking-widest">SHINJUKU // TOKYO // 2026</p>
+        </div>
+        <div class="flex gap-10 text-[10px] uppercase tracking-widest text-zinc-500">
+            <a href="#" class="hover:text-green-500">Docs</a>
+            <a href="#" class="hover:text-green-500">GitHub</a>
+            <a href="#" class="hover:text-green-500">Discord</a>
+        </div>
+    </footer>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+        const lenis = new Lenis();
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+
+        // Corrected Mechanical Docking Animation
+        const modules = [1, 2, 3, 4];
+        modules.forEach(id => {
+            gsap.timeline({
+                scrollTrigger: {
+                    trigger: `#t${id}`,
+                    start: "top 80%",
+                    toggleActions: "play none none reverse"
+                }
+            })
+            .to(`#m${id}`, { left: "1%", duration: 0.5, ease: "back.out(1.4)" })
+            .to(`#l${id}`, { className: "+=status-light active-light", duration: 0.1 })
+            .to(`#m${id}`, { className: "+=dock-module active-border", duration: 0.1 }, "-=0.1");
+        });
+    </script>
+</body>
+</html>

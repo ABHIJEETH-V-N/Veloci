@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Veloci Admin</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --card: #ffffff;
+      --ink: #1f2430;
+      --muted: #586077;
+      --line: #dbe0ea;
+      --ok: #127c3d;
+      --warn: #b65400;
+      --accent: #0059c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 1.2rem;
+      font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+      background: radial-gradient(circle at 10% 10%, #ffffff, var(--bg));
+      color: var(--ink);
+    }
+    h1 { margin: 0 0 0.2rem; }
+    p { margin: 0 0 1rem; color: var(--muted); }
+    .layout { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem;
+      box-shadow: 0 8px 20px rgba(12, 30, 66, 0.05);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left;
+      padding: 0.55rem;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.93rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .enabled { background: #e7f7ee; color: var(--ok); }
+    .disabled { background: #fff3e8; color: var(--warn); }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 0.45rem 0.8rem;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+    }
+    button.pause { background: #c74b00; }
+    .note { font-size: 0.85rem; color: var(--muted); }
+    @media (max-width: 900px) {
+      th:nth-child(2), td:nth-child(2) {
+        max-width: 160px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Veloci Admin Panel</h1>
+  <p>Watch live traffic and pause/start APIs exposed by your Veloci server.</p>
+  <div class="layout">
+    <section class="card">
+      <h2>Registered APIs</h2>
+      <p class="note">Pause disables one endpoint. Start re-enables it.</p>
+      <table>
+        <thead><tr><th>Method</th><th>Path</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="routes"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Incoming / Outgoing Traffic</h2>
+      <table>
+        <thead><tr><th>Time</th><th>Direction</th><th>Method</th><th>Path</th><th>Status</th></tr></thead>
+        <tbody id="traffic"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const base = "__ADMIN_BASE__";
+    let refreshInFlight = false;
+    let pollTimer = null;
+
+    function showError(message) {
+      const routes = document.getElementById("routes");
+      const traffic = document.getElementById("traffic");
+      const errorRow = `<tr><td colspan="5">${message}</td></tr>`;
+      routes.innerHTML = errorRow;
+      traffic.innerHTML = errorRow;
+    }
+
+    async function loadRoutes() {
+      const response = await fetch(`${base}/api/routes`, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(`routes request failed with status ${response.status}`);
+      }
+      const routes = await response.json();
+      const rows = routes
+        .filter(r => !r.path.startsWith(base))
+        .map(route => {
+          const actionEnabled = !route.enabled;
+          const buttonText = route.enabled ? "Pause" : "Start";
+          const buttonClass = route.enabled ? "pause" : "";
+          return `
+            <tr>
+              <td>${route.method}</td>
+              <td>${route.path}</td>
+              <td><span class="badge ${route.enabled ? "enabled" : "disabled"}">${route.enabled ? "enabled" : "paused"}</span></td>
+              <td><button class="${buttonClass}" onclick="toggleRoute('${route.method}', '${route.path}', ${actionEnabled})">${buttonText}</button></td>
+            </tr>
+          `;
+        })
+        .join("");
+      document.getElementById("routes").innerHTML = rows || "<tr><td colspan=\"4\">No API routes found.</td></tr>";
+    }
+
+    async function loadTraffic() {
+      const response = await fetch(`${base}/api/traffic`, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(`traffic request failed with status ${response.status}`);
+      }
+      const traffic = await response.json();
+      const latest = traffic.slice(-40).reverse();
+      const rows = latest
+        .map(item => {
+          const time = new Date(Number(item.timestampMs)).toLocaleTimeString();
+          const status = item.statusCode === null ? "-" : item.statusCode;
+          return `
+            <tr>
+              <td>${time}</td>
+              <td>${item.direction}</td>
+              <td>${item.method}</td>
+              <td>${item.path}</td>
+              <td>${status}</td>
+            </tr>
+          `;
+        })
+        .join("");
+      document.getElementById("traffic").innerHTML = rows || "<tr><td colspan=\"5\">No traffic yet.</td></tr>";
+    }
+
+    async function toggleRoute(method, path, enabled) {
+      const query = new URLSearchParams({ method, path, enabled }).toString();
+      await fetch(`${base}/api/routes/toggle?${query}`, { method: "POST" });
+      await refresh();
+    }
+
+    async function refresh() {
+      if (refreshInFlight) {
+        return;
+      }
+
+      refreshInFlight = true;
+      try {
+        await Promise.all([loadRoutes(), loadTraffic()]);
+      } catch (err) {
+        showError(`Admin panel error: ${err.message || err}`);
+      } finally {
+        refreshInFlight = false;
+      }
+    }
+
+    async function loop() {
+      await refresh();
+      pollTimer = setTimeout(loop, 1500);
+    }
+
+    loop();
+  </script>
+</body>
+</html>

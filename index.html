@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veloci | AI Backend</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --accent: #00AEFF; 
+            --bg: #080808; 
+            --panel: #0d0d0d;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+        
+        body { 
+            background-color: var(--bg);
+            color: #a3a3a3;
+            font-family: 'JetBrains Mono', monospace; /* Lo-fi monospace feel */
+            line-height: 1.4;
+            font-size: 13px;
+        }
+
+        /* Scanline / Lo-fi effect */
+        body::before {
+            content: " ";
+            position: fixed; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+            z-index: 100;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .border-main { border: 1px solid var(--border); }
+        .text-accent { color: var(--accent); }
+        .bg-accent { background-color: var(--accent); }
+
+        /* Compact Layout Overrides */
+        .app-container {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            height: 100vh;
+            max-width: 1600px;
+            margin: 0 auto;
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+
+        aside {
+            background: var(--panel);
+            border-right: 1px solid var(--border);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        main {
+            overflow-y: auto;
+            padding: 2rem;
+        }
+
+        .code-block {
+            background: #000;
+            border: 1px solid var(--border);
+            padding: 1rem;
+            position: relative;
+        }
+
+        .code-block::after {
+            content: "RUST v1.75";
+            position: absolute; top: -10px; right: 10px;
+            background: var(--bg);
+            padding: 0 5px;
+            font-size: 9px;
+            color: #444;
+        }
+
+        .status-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        .btn-minimal {
+            border: 1px solid var(--border);
+            padding: 4px 12px;
+            transition: all 0.2s;
+            color: white;
+        }
+
+        .btn-minimal:hover {
+            border-color: var(--accent);
+            background: rgba(0, 174, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--border); }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <aside>
+            <div class="mb-4">
+                <svg width="100" viewBox="0 0 163 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M13.9871 39.4667L4 0.533333H8.88733L15.5277 27.04C15.9881 28.8889 16.36 30.5956 16.6433 32.16C16.962 33.7244 17.1922 34.9156 17.3339 35.7333C17.4756 34.9156 17.7058 33.7244 18.0245 32.16C18.3787 30.56 18.7859 28.8356 19.2463 26.9867L25.6211 0.533333H30.5616L20.5213 39.4667H13.9871Z" fill="#00AEFF"/>
+                    <path d="M10.0331 39.4667L0 0.533333H4.90983L11.5808 27.04C12.0433 28.8889 12.4169 30.5956 12.7015 32.16C13.0217 33.7244 13.253 34.9156 13.3953 35.7333C13.5376 34.9156 13.7689 33.7244 14.0891 32.16C14.4449 30.56 14.854 28.8356 15.3165 26.9867L21.7207 0.533333H26.6839L16.5974 39.4667H10.0331Z" fill="white"/>
+                </svg>
+            </div>
+            
+            <nav class="flex flex-col gap-4">
+                <div class="text-[10px] text-gray-600 tracking-widest uppercase">Navigation</div>
+                <a href="#" class="text-white hover:text-accent transition-colors flex items-center gap-2"><span>//</span> Core.exe</a>
+                <a href="#" class="hover:text-accent transition-colors flex items-center gap-2"><span>//</span> MCP_Server</a>
+                <a href="#" class="hover:text-accent transition-colors flex items-center gap-2"><span>//</span> Documentation</a>
+            </nav>
+
+            <div class="mt-auto border-t border-white/5 pt-4">
+                <div class="flex items-center gap-2 text-[10px]">
+                    <span class="status-dot"></span>
+                    <span class="text-gray-500 uppercase tracking-tighter">System: Stable</span>
+                </div>
+            </div>
+        </aside>
+
+        <main>
+            <div class="flex justify-between items-start mb-12">
+                <div class="max-w-xl">
+                    <h1 class="text-2xl font-semibold text-white mb-2 tracking-tight">
+                        VELOCI <span class="text-accent">BACKEND_ENGINE</span>
+                    </h1>
+                    <p class="text-gray-500 text-sm">
+                        High-density Rust framework built for autonomous agent synchronization. Sub-millisecond latency for recursive tool calls.
+                    </p>
+                </div>
+                <div class="flex gap-2">
+                    <button class="btn-minimal text-[10px] uppercase font-bold tracking-widest">Deploy</button>
+                    <button class="bg-accent text-black px-3 py-1 text-[10px] uppercase font-bold tracking-widest">Get Started</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-6">
+                
+                <div class="col-span-8">
+                    <div class="code-block rounded">
+                        <div class="flex gap-2 mb-4 opacity-30">
+                            <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+                            <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+                            <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+                        </div>
+                        <pre class="text-[12px] leading-relaxed">
+<span class="text-gray-600">01</span> <span class="text-accent">use</span> veloci::prelude::*;
+<span class="text-gray-600">02</span>
+<span class="text-gray-600">03</span> <span class="text-blue-300">#[tokio::main]</span>
+<span class="text-gray-600">04</span> <span class="text-accent">async fn</span> <span class="text-white">main</span>() -> Result&lt;()&gt; {
+<span class="text-gray-600">05</span>    <span class="text-accent">let</span> app = Veloci::<span class="text-white">new</span>()
+<span class="text-gray-600">06</span>        .attach(MCP::<span class="text-white">v1</span>())
+<span class="text-gray-600">07</span>        .telemetry(<span class="text-white">"0.0.0.0:4317"</span>)
+<span class="text-gray-600">08</span>        .serve(<span class="text-white">"8080"</span>).<span class="text-accent">await</span>?;
+<span class="text-gray-600">09</span>    <span class="text-white">Ok</span>(())
+<span class="text-gray-600">10</span> }</pre>
+                    </div>
+                </div>
+
+                <div class="col-span-4 flex flex-col gap-4">
+                    <div class="border-main p-4 rounded">
+                        <div class="text-[10px] text-gray-600 mb-2 uppercase tracking-widest font-bold">Quick Start</div>
+                        <code class="text-accent text-xs">$ cargo add veloci</code>
+                    </div>
+                    <div class="border-main p-4 rounded flex-1">
+                        <div class="text-[10px] text-gray-600 mb-2 uppercase tracking-widest font-bold">Architecture</div>
+                        <ul class="space-y-2 opacity-80">
+                            <li>• Native Rust Async</li>
+                            <li>• Zero-copy Serde</li>
+                            <li>• ProtoBuf Support</li>
+                            <li>• Edge-Optimized</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="col-span-4 border-main p-4 hover:border-accent/50 transition-all cursor-crosshair">
+                    <h3 class="text-white text-xs font-bold mb-1 uppercase tracking-widest">MCP Native</h3>
+                    <p class="text-[11px] text-gray-500">First-class support for the Model Context Protocol.</p>
+                </div>
+                <div class="col-span-4 border-main p-4 hover:border-accent/50 transition-all cursor-crosshair">
+                    <h3 class="text-white text-xs font-bold mb-1 uppercase tracking-widest">Type-Safe</h3>
+                    <p class="text-[11px] text-gray-500">End-to-end schema safety for LLM input validation.</p>
+                </div>
+                <div class="col-span-4 border-main p-4 hover:border-accent/50 transition-all cursor-crosshair">
+                    <h3 class="text-white text-xs font-bold mb-1 uppercase tracking-widest">Low Latency</h3>
+                    <p class="text-[11px] text-gray-500">Minimalist runtime with <1ms overhead.</p>
+                </div>
+
+            </div>
+
+            <div class="mt-12 opacity-30 text-[9px] uppercase tracking-[0.3em] flex justify-between border-t border-white/5 pt-4">
+                <span>Kernel: 5.15.0-generic</span>
+                <span>Buffer: 1024kb</span>
+                <span>Entropy: 4096</span>
+            </div>
+        </main>
+    </div>
+
+</body>
+</html>

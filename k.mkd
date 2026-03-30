@@ -1,0 +1,392 @@
+# Idea 9: LAN Sync [cite: 1]
+
+## GSoC 2026 Project Proposal [cite: 2, 3]
+
+### Device-to-Device Synchronisation Without Internet Dependency [cite: 4]
+
+| Contributor | ABHIJEETH V N [cite: 5] |
+| :--- | :--- |
+| **Email** | abhijeethvn2006@gmail.com [cite: 5] |
+| **GitHub** | [github.com/ABHIJEETH-V-N](https://www.google.com/search?q=https://github.com/ABHIJEETH-V-N) [cite: 5] |
+| **Organisation** | Joplin [cite: 5] |
+| **Primary Mentor** | @Daeraxa [cite: 5] |
+| **Secondary Mentor** | @CalebJohn [cite: 5] |
+| **Project Size** | 175 hours [cite: 5] |
+| **Difficulty** | High [cite: 5] |
+
+### Links [cite: 6]
+
+| Field | Value [cite: 7] |
+| :--- | :--- |
+| **Project Idea** | [github.com/joplin/gsoc/blob/master/ideas.md](https://github.com/joplin/gsoc/blob/master/ideas.md) Idea 9: LAN Sync [cite: 7] |
+| **GitHub** | [github.com/ABHIJEETH-V-N](https://www.google.com/search?q=https://github.com/ABHIJEETH-V-N) [cite: 7] |
+| **Forum Introduction** | discourse.joplinapp.org/c/gsoc [introduction post to be created] [cite: 7] |
+| **Pull Requests** | Currently setting up the Joplin development environment. First PR targeting a triaged bug will be submitted before March 31. Link will be updated here. [cite: 7] |
+| **Relevant Projects** | ENIGMA ([github.com/ABHIJEETH-V-N/ENIGMA)-LAN-based](https://www.google.com/search?q=https://github.com/ABHIJEETH-V-N/ENIGMA)-LAN-based) event platform; PINECONE ([github.com/ABHIJEETH-V-N/PINECONE](https://www.google.com/search?q=https://github.com/ABHIJEETH-V-N/PINECONE)) - TCP console messenger; Veloci Rust HTTP framework built from raw TCP [cite: 7] |
+| **Other Repos** | [github.com/ABHIJEETH-V-Nadditional](https://www.google.com/search?q=https://github.com/ABHIJEETH-V-Nadditional) projects in TypeScript, Rust, Kotlin, C\# [cite: 7] |
+
+-----
+
+## 1. Introduction [cite: 8]
+
+### About Me [cite: 9]
+
+My name is Abhijeeth V N. I am a second-year undergraduate student pursuing a Bachelor of Technology in Information Technology at Chennai Institute of Technology (CGPA: 8.36, batch of 2024-2028). [cite: 10] I am based in Chennai, India (IST, UTC+5:30). [cite: 11] I started programming in 11th grade and have since built projects across a range of domains backend systems, real-time networking, mobile applications, and CLI tooling. [cite: 12] My primary languages are TypeScript and Rust, though I regularly work in Kotlin, Python, C\#, Java, and C++. [cite: 13] I am comfortable with both frontend and backend development and have experience with systems-level programming through projects like Veloci, a minimal HTTP server framework I built from raw TCP sockets in Rust. I also use Joplin to like like put all my ideas in place and found that this is the perfect opportunity. [cite: 14]
+
+### Relevant Technical Background [cite: 15]
+
+Two of my previous projects are directly relevant to the networking challenges this project involves: [cite: 16]
+
+  * **ENIGMA:** A LAN-based platform I built to host a prompt engineering competition for my college department. [cite: 17] Participants connected to a central server over the local network using direct IP entry, and the platform managed real-time event state across all connected devices. [cite: 18] This gave me practical experience with the challenges of LAN coordination: device reachability, network topology assumptions, and handling connections from different operating systems. [cite: 19]
+  * **PINECONE:** A TCP-based console messenger where one device acts as the host/server and others connect as clients. [cite: 20] Built in C\#, it uses raw TCP streams for message passing. [cite: 21] This is structurally identical to the host-based sync target model I am proposing for LAN Sync. [cite: 22]
+  * **Veloci:** A minimal HTTP server framework written in Rust, built from scratch on top of TCP. [cite: 23] This involved implementing HTTP parsing, request routing, and response serialisation at the protocol level, which directly informs my understanding of how to build the HTTP layer for the sync server in this project. [cite: 24]
+
+| Area | Detail [cite: 25] |
+| :--- | :--- |
+| **Studies** | BTech IT, Chennai Institute of Technology Chennai - CGPA 8.36 (2024-2028) [cite: 25] |
+| **Primary Languages** | TypeScript, Rust, Kotlin, Python, C\#, Java, C++ [cite: 25] |
+| **Frameworks** | React, Next.js, Django, Jetpack Compose [cite: 25] |
+| **Networking** | TCP/IP (PINECONE, Veloci), LAN coordination (ENIGMA), HTTP protocol [cite: 25] |
+| **Databases** | PostgreSQL, MySQL, MSSQL, MongoDB [cite: 25] |
+| **Tools** | Git, GitHub Actions, Docker, NixOS [cite: 25] |
+| **Achievements** | Google Maps Platform Community Favourite Award 2025 (GEOSTORM); WCHL 2025 regional level selected (top 30% globally); CSIC National Cybersecurity Hackathon Participant [cite: 25] |
+
+-----
+
+## 2. Project Summary [cite: 26]
+
+### The Problem [cite: 27]
+
+Joplin is a local-first note-taking application. Its core value proposition is that your notes live on your device, not on someone else's server. [cite: 28] Yet for two devices to stay in sync today, they must both have a working internet connection and a configured cloud sync target - Dropbox, Nextcloud, OneDrive, S3, or WebDAV. [cite: 29] This creates a hard infrastructure dependency for what is fundamentally a local operation: two devices on the same network exchanging data. [cite: 30]
+
+The practical consequences are real: [cite: 31]
+
+  * Users travelling or working in low-connectivity environments cannot sync between their own devices [cite: 32]
+  * Privacy-conscious users who deliberately avoid cloud services have no offline sync path Households with a laptop and a phone must set up and maintain a cloud account just to keep notes in sync [cite: 33]
+  * Sync latency is unnecessarily high when both devices are centimetres apart but data must travel to a cloud server and back [cite: 34]
+  * Network-restricted environments (corporate networks, university LANs with outbound restrictions) may block cloud sync entirely [cite: 35]
+
+This is not a niche use case. A review of the Joplin community forum shows repeated requests for LAN sync across multiple years, from users with precisely these constraints. [cite: 36]
+
+### Why It Matters [cite: 37]
+
+LAN sync addresses a fundamental tension in Joplin's design: the application is philosophically local-first, but practically cloud-dependent for multi-device use. [cite: 38] Implementing LAN sync closes this gap. It allows Joplin to fulfil its privacy and offline-first promise completely not just in terms of data storage, but also in terms of data movement. [cite: 39, 40] From a technical standpoint, this project is also significant because it requires implementing a full new sync target within Joplin's existing architecture, touching the networking layer, the synchroniser, the settings UI, and the mobile application. [cite: 41] It is a well-scoped but non-trivial piece of work that genuinely improves the application for a broad class of users. [cite: 42]
+
+### What Will Be Implemented [cite: 43]
+
+This project will deliver a new synchronisation method a LAN sync target - that allows Joplin instances on the same local network to sync directly with each other, without requiring any internet connection or cloud account. [cite: 44] The implementation will work on Windows and Android as primary platforms, with the architecture designed to extend naturally to other supported platforms. [cite: 45]
+
+  * A new SyncTargetLAN implementing Joplin's existing BaseSyncTarget interface [cite: 46]
+  * A FileApiDriverLAN that exposes a local HTTP server as a FileApi-compatible storage backend [cite: 47]
+  * An mDNS discovery layer for zero-configuration device discovery on the local network A secure authentication mechanism using pre-shared keys to prevent unauthorised access [cite: 48]
+  * A delta sync protocol based on manifest comparison to minimise data transfer [cite: 49]
+  * A conflict resolution strategy consistent with Joplin's existing sync behaviour [cite: 50]
+  * A settings Ul panel integrated into Joplin's existing configuration screen [cite: 51]
+  * Comprehensive unit and integration tests for all new components [cite: 52]
+  * Full user and developer documentation [cite: 53]
+
+### Out of Scope [cite: 54]
+
+The following items are intentionally excluded from this proposal to keep the scope achievable within 175 hours: [cite: 55]
+
+  * Transport encryption (TLS) - The authentication layer prevents unauthorised access. TLS can be layered on in a follow-up contribution; the architecture supports it. [cite: 56, 57]
+  * WAN or internet sync This is strictly a LAN feature. [cite: 58] Routing over the internet introduces NAT traversal complexity out of scope for this project. [cite: 59]
+  * Real-time collaborative editing - This is sync, not live collaboration. Notes are exchanged between sessions, not co-edited simultaneously. [cite: 60]
+  * Automatic host election The user manually designates one device as the host in the initial implementation. [cite: 61]
+  * iOS and macOS support The architecture will not preclude these platforms, but active testing and platform-specific work is deferred. [cite: 62]
+
+Scope note: These exclusions are deliberate, not limitations. Each represents a well-defined future extension that the proposed architecture explicitly supports. [cite: 63] I have documented the extension points in the technical approach section [cite: 64]
+
+-----
+
+## 3. Technical Approach [cite: 65]
+
+### 3.1 Understanding the Existing Sync Architecture [cite: 66]
+
+Before proposing any changes, it is important to understand what Joplin's sync architecture already provides. [cite: 67] The key insight is that Joplin's synchroniser is cleanly separated from the storage backend through the FileApi abstraction. [cite: 68] The Synchronizer class in packages/lib/Synchronizer.ts implements all sync logic item comparison, conflict detection, lock management, and progress reporting. [cite: 69] It does not know or care whether it is talking to Dropbox, a WebDAV server, or a local filesystem. [cite: 70] It only calls methods on a FileApi instance: list(), get(), put(), delete(), stat(). [cite: 71] Each sync target provides a FileApi implementation through a driver class. SyncTargetDropbox provides FileApiDriver Dropbox. SyncTargetWebDAV provides FileApiDriverWebDav. [cite: 72] The new SyncTargetLAN will provide FileApiDriverLAN. [cite: 73]
+
+```mermaid
+flowchart TD
+    subgraph Core Sync Logic
+        Sync[Synchronizer.ts\nItem comparison, conflict detection, lock management]
+    end
+
+    subgraph Abstraction
+        Api((FileApi Interface\nlist, get, put, delete, stat))
+    end
+
+    subgraph Drivers
+        Dropbox[FileApiDriverDropbox]
+        WebDAV[FileApiDriverWebDAV]
+        LAN[FileApiDriverLAN\nNEW]
+    end
+
+    subgraph Transport
+        Cloud[(Cloud Storage)]
+        LocalNet[HTTP + mDNS Layer]
+    end
+
+    Sync -->|Calls| Api
+    Api --> Dropbox
+    Api --> WebDAV
+    Api --> LAN
+
+    Dropbox --> Cloud
+    WebDAV --> Cloud
+    LAN --> LocalNet
+
+    style Sync fill:#1f2937,stroke:#3b82f6,color:#fff
+    style Api fill:#374151,stroke:#10b981,color:#fff
+    style LAN fill:#065f46,stroke:#10b981,stroke-width:2px,color:#fff
+```
+
+This architecture is the reason the project is feasible within 175 hours. The synchroniser does not need to change. [cite: 85] The conflict resolution logic does not need to change. The lock protocol does not need to change. [cite: 86] All that is needed is a FileApi driver that makes a remote device look like a storage backend to the local synchroniser. [cite: 87]
+
+### 3.2 Architecture Decision: Host-Based SyncTarget [cite: 88]
+
+The existing community discussion on LAN sync identified three possible architecture approaches: host-based SyncTarget, true peer-to-peer, and replicated sync target. [cite: 89] This proposal takes a clear position: the host-based SyncTarget approach is the right choice for this project, and here is why. [cite: 90]
+
+| Approach | Fits Existing Architecture | Complexity | Feasibility (175hr) | Selected |
+| :--- | :--- | :--- | :--- | :--- |
+| **Host-based SyncTarget** | ✓ Yes one device is the FileApi backend [cite: 91] | Medium [cite: 91] | ✓ Yes [cite: 91] | ✓ This proposal [cite: 91] |
+| **True P2P** | X No- requires rethinking locks, info.json, state model [cite: 91] | Very High [cite: 91] | X Unlikely [cite: 91] | |
+| **Replicated SyncTarget** | Partial adds replication layer above FileApi [cite: 92, 93] | High [cite: 94] | Borderline [cite: 95] | |
+
+The host-based approach means one device (the host) runs a small HTTP server exposing a FileApi-compatible API over the local network. [cite: 96] Other devices connect to it as clients, using FileApiDriverLAN which translates FileApi calls into HTTP requests to the host. [cite: 97] From the Synchronizer's perspective, the host device is indistinguishable from a WebDAV server another FileApi backend. it is just [cite: 98, 99]
+
+```mermaid
+flowchart LR
+    subgraph Device A: Host / Server
+        HostSync[SyncTargetLAN]
+        Server[HTTP Server\nPort 41184]
+        HostSync --- Server
+    end
+
+    subgraph Device B: Client
+        ClientBSync[SyncTargetLAN]
+        ClientBHttp[HTTP Client]
+        ClientBSync --- ClientBHttp
+    end
+
+    subgraph Device C: Client
+        ClientCSync[SyncTargetLAN]
+        ClientCHttp[HTTP Client]
+        ClientCSync --- ClientCHttp
+    end
+
+    subgraph Local Network
+        mDNS((mDNS Discovery Layer\n_joplinsync._tcp.local))
+    end
+
+    Server -.->|Announces| mDNS
+    ClientBHttp -.->|Discovers| mDNS
+    ClientCHttp -.->|Discovers| mDNS
+
+    ClientBHttp <==>|LAN Sync Protocol| Server
+    ClientCHttp <==>|LAN Sync Protocol| Server
+
+    style Device A fill:#1e3a8a,stroke:#3b82f6,color:#fff
+    style Server fill:#1d4ed8,stroke:#60a5fa,color:#fff
+    style mDNS fill:#047857,stroke:#34d399,color:#fff
+```
+
+This approach also resolves the open question from the community discussion about whether LAN sync should run alongside cloud sync or replace it. [cite: 113] The answer is: alongside. Because LAN sync is implemented as a SyncTarget, the user can configure it as their sync target when on the home network and switch to cloud when away. [cite: 114] In a future extension, automatic fallback between LAN and cloud could be implemented without touching the sync logic. [cite: 115]
+
+### 3.3 Device Discovery [cite: 116]
+
+mDNS [cite: 117]
+ENIGMA used direct IP entry for device discovery, which works but requires users to know their device's IP address a non-starter for a mainstream application. [cite: 118] LAN sync will use mDNS (Multicast DNS) for zero-configuration discovery. [cite: 119] mDNS is the standard protocol for local service discovery. It is used by AirDrop, Chromecast, printers, and Bonjour. [cite: 120] When LAN sync is enabled in host mode, the device announces itself on the local network as: [cite: 121]
+`joplinsync. tcp.local port: 41184 txt: (version, instanceId)` [cite: 122]
+
+Client devices browse for this service type and receive the host's IP address and port automatically. [cite: 123] The user only needs to confirm the connection (and enter the pre-shared key once). After that, discovery is automatic. [cite: 124]
+
+Library choice: The bonjour-service npm package provides mDNS for Node.js and Electron (desktop). [cite: 125] For Android, the NSD (Network Service Discovery) API is the platform-native approach, which will be accessed via a thin React Native bridge module if a suitable cross-platform library is not available. [cite: 126]
+
+### 3.4 Transport Layer HTTP over TCP [cite: 127]
+
+The host device runs a minimal HTTP server (using Node's built-in http module, not Express, to minimise dependencies) that exposes the following endpoints: [cite: 128]
+
+| Endpoint | Purpose | Response |
+| :--- | :--- | :--- |
+| **POST/auth** | Authentication handshake. Client sends SHA-256(PSK + nonce). Server responds with a session token valid for the sync session. [cite: 129] | Session token [cite: 129] |
+| **GET/manifest** | Returns list of all items on the host: [{id, updated\_time, size}]. Used by client to compute the sync delta. [cite: 129] | JSON array [cite: 129] |
+| **GET /items/:id** | Fetch a specific item by ID. Equivalent to FileApi.get(). [cite: 129] | Item content [cite: 129] |
+| **PUT/items/:id** | Write an item to the host. Equivalent to FileApi.put(). [cite: 129] | 204 No Content [cite: 129] |
+| **DELETE /items/:id** | Delete an item on the host. Equivalent to FileApi.delete(). [cite: 129] | 204 No Content [cite: 129] |
+| **GET/lock** | Check or acquire sync lock. Mirrors Joplin's existing lock protocol. [cite: 129] | Lock state [cite: 129] |
+| **DELETE/lock** | Release sync lock after successful sync. [cite: 129] | 204 No Content [cite: 129] |
+
+All requests after/auth include the session token in the Authorization header. The server validates this on every request. [cite: 130] Sessions expire after 30 minutes of inactivity. [cite: 131]
+
+```mermaid
+sequenceDiagram
+    participant B as Client (Device B)
+    participant mDNS as Local Network
+    participant A as Host (Device A: 41184)
+
+    Note over B, A: Discovery Phase
+    B->>mDNS: Browse _joplinsync._tcp.local
+    mDNS-->>B: Host IP (A.local) & Port (41184)
+    B->>A: TCP SYN (Connect to 41184)
+    A-->>B: TCP SYN-ACK
+
+    Note over B, A: Authentication Phase
+    B->>A: GET /auth/challenge
+    A-->>B: Random Nonce
+    B->>A: POST /auth (HMAC-SHA256(PSK, Nonce))
+    alt Invalid PSK
+        A-->>B: 401 Unauthorized
+    else Valid PSK
+        A-->>B: 200 OK (Session Token: UUID)
+    end
+
+    Note over B, A: Delta Sync Phase
+    B->>A: GET /manifest (Auth: Bearer UUID)
+    A-->>B: JSON Items: [{id, updated_time}]
+    
+    B->>B: Compute Delta
+    
+    B->>A: POST /sync (Client sends items Host needs)
+    A-->>B: 200 OK
+    
+    B->>A: GET /items/:id (Client pulls items Client needs)
+    A-->>B: Item Content
+    
+    B->>A: POST /complete (Checksum)
+    A-->>B: 200 OK
+```
+
+### 3.5 Authentication - Pre-Shared Key [cite: 144]
+
+Because this is a LAN feature, we cannot rely on SSL certificates for authentication. [cite: 145] Instead, the host generates a PSK (pre-shared key) a randomly generated alphanumeric string on first setup. [cite: 146] The user enters this key on client devices to authorise them. [cite: 147]
+
+The PSK is stored using Joplin's existing keychain integration (packages/lib/keychain.ts) - the same mechanism used for E2EE master passwords. [cite: 148] It is never transmitted directly; instead, the authentication protocol uses a challenge-response scheme: [cite: 149]
+
+1.  Client requests a nonce from the server (GET/auth/challenge) [cite: 150]
+2.  Server returns a random nonce [cite: 151]
+3.  Client computes: HMAC-SHA256(PSK, nonce) and sends this as the auth token [cite: 152]
+4.  Server independently computes the same HMAC and compares if they match, a session token isissued [cite: 153]
+5.  Session token is a UUID stored in memory and expires after 30 minutes of inactivity [cite: 153]
+
+Security consideration: This scheme prevents unauthorised devices from reading or writing notes even if they are on the same network. [cite: 154] It does not encrypt the data in transit - for home/trusted networks this is acceptable. [cite: 155] TLS support can be added later by wrapping the HTTP server with an https module and implementing a certificate exchange flow. [cite: 156] The architecture explicitly supports this. [cite: 157]
+
+### 3.6 Sync Protocol - Manifest-Based Delta Sync [cite: 158]
+
+Transferring all notes on every sync is inefficient for large libraries. [cite: 159] The sync protocol uses a manifest-based approach to transfer only what has changed: [cite: 160]
+
+1.  **Manifest generation:** Each device generates a manifest: a JSON array of {id, updated\_time, size} for every item in its local sync state. [cite: 161]
+2.  **Delta computation:** The client fetches the host's manifest and compares it with its own. [cite: 163] Items are classified into four categories: client-only (push to host), host-only (pull from host), modified-on-client (push if newer), modified-on-host (pull if newer). [cite: 164]
+3.  **Transfer:** Only the delta items are transferred. For a 5,000 note library where 10 notes changed, only those 10 notes are exchanged. [cite: 166]
+4.  **Verification:** After transfer, both devices compute a checksum of their manifests and exchange them to confirm consistency. [cite: 168]
+
+### 3.7 Conflict Resolution [cite: 169]
+
+When the same note is modified on both devices between syncs, a conflict occurs. [cite: 170] The resolution strategy matches Joplin's existing behaviour: [cite: 171]
+
+| Scenario | Resolution |
+| :--- | :--- |
+| **Modified on host only** | Client pulls host version no conflict [cite: 172] |
+| **Modified on client only** | Client pushes to host no conflict [cite: 172] |
+| **Modified on both, different content** | Last-write-wins based on updated\_time timestamp. The losing version is preserved as a conflict copy with - Conflict' suffix, identical to Joplin Server behaviour. [cite: 172] |
+| **Deleted on one, modified on other** | Modification wins over deletion note is preserved. This matches the principle of least surprise. [cite: 172] |
+| **Identical modification (same content)** | No conflict both versions are identical, either can be authoritative. [cite: 172] |
+
+### 3.8 New Files and Modifications Required [cite: 173]
+
+The following files will be created or modified. Every change has been identified by studying the existing codebase: [cite: 174]
+
+| File | Type | Purpose |
+| :--- | :--- | :--- |
+| `packages/lib/SyncTargetLAN.ts` | NEW | Extends BaseSyncTarget. Registers 'lan' as a sync target type. Creates and manages the HTTP server (in host mode) or the FileApi Driver LAN (in client mode). [cite: 175] |
+| `packages/lib/FileApiDriverLAN.ts` | NEW | Implements the FileApi interface by making HTTP requests to the host device. Translates list/get/put/delete/stat into HTTP calls. [cite: 175] |
+| `packages/lib/LANSyncServer.ts` | NEW | The HTTP server that runs on the host device. Handles auth, manifest generation, and item storage/retrieval. [cite: 175] |
+| `packages/lib/LANDiscovery.ts` | NEW | mDNS service announcement (host mode) and browsing (client mode). Returns a list of discovered Joplin instances on the LAN. [cite: 175] |
+| `packages/lib/SyncTargetRegistry.ts` | MODIFIED | Register SyncTargetLAN so it appears in the sync target dropdown. [cite: 175] |
+| `packages/app-desktop/gui/ConfigScreen/` | MODIFIED | Add LAN sync settings panel: host/client toggle, PSK display/entry, discovered devices list, connection status. [cite: 175] |
+| `packages/app-mobile/ (Android)` | MODIFIED | Enable LAN sync target in mobile build. Implement NSD bridge for Android device discovery if needed. [cite: 175] |
+| `packages/lib/tests/synchronizer_lan.ts` | NEW | Unit and integration tests: manifest generation, delta computation, conflict resolution, auth handshake, full sync flow. [cite: 176, 177] |
+
+### 3.9 Potential Challenges and Mitigations [cite: 178]
+
+| Challenge | Mitigation |
+| :--- | :--- |
+| **mDNS on Android** | React Native's mDNS support is inconsistent across libraries. Plan A: use react-native-zeroconf. Plan B: implement a native Android NSD (Network Service Discovery) bridge module. I have already identified the NSD API in Android's documentation as a fallback. [cite: 179] |
+| **Firewall blocking the sync port** | Default port 41184 (Joplin's established port number). User can configure an alternative. Documentation will include clear firewall rule instructions for Windows Defender and common Android firewalls. [cite: 179] |
+| **Host device not always on** | This is a known limitation of host-based sync. Documentation will clearly explain that the host device must be running Joplin with LAN sync active for clients to sync. Future work: automatic host election. [cite: 179] |
+| **Concurrent sync requests from multiple clients** | The server will implement Joplin's existing lock protocol (packages/lib/services/synchronizer/LockHandler.ts) to serialise sync sessions. Only one client syncs at a time. [cite: 179] |
+| **Network change mid-sync** | HTTP requests will have a 30-second timeout. On network change, the mDNS layer re-announces and re-discovers. The sync session is resumed from the last successful checkpoint. [cite: 179] |
+| **Large note databases** | The manifest approach means only changed items transfer regardless of total library size. A 20,000-note library with 5 changed notes transfers only those 5 notes plus a small manifest. [cite: 179] |
+
+### 3.10 Testing Strategy [cite: 180]
+
+All tests will be written in Jest, consistent with Joplin's existing test infrastructure. The test suite will cover: [cite: 181]
+
+  * **Unit tests - LANSyncServer.ts:** auth handshake (valid PSK, invalid PSK, expired session), manifest generation (empty db, populated db, deleted items), item CRUD operations [cite: 182]
+  * **Unit tests - FileApi DriverLAN.ts:** each FileApi method (list, get, put, delete, stat) against a mock server [cite: 182]
+  * **Unit tests - LANDiscovery.ts:** service announcement, service browsing, duplicate detection, offline device removal [cite: 183]
+  * **Unit tests - delta computation:** all four delta cases (client-only, host-only, modified-client, modified-host), conflict detection [cite: 184]
+  * **Integration tests:** two in-process Joplin instances syncing over localhost HTTP, covering full sync flow, conflict creation, and conflict resolution [cite: 185]
+  * **Manual tests:** Windows desktop against an Android device on the same WiFi network, verified note library with known contents [cite: 186, 187]
+
+### 3.11 Documentation Plan [cite: 188]
+
+  * **User documentation:** How to enable LAN sync, set up a host device, connect client devices, troubleshoot common issues (firewall, port, discovery). [cite: 189] Written in Joplin's documentation style. [cite: 190]
+  * **Developer documentation:** Architecture overview, FileApiDriverLAN API reference, extension points for future improvements (TLS, host election, iOS support). [cite: 191]
+  * **Inline code comments:** All new files will include JSDoc comments on public methods, following Joplin's existing commenting conventions. [cite: 192]
+
+-----
+
+## 4. Implementation Plan [cite: 193]
+
+The implementation is structured in five phases across the 175-hour coding period, with a community bonding period for preparation. [cite: 194] Each phase has a clear deliverable and is designed so that partial completion still produces a usable milestone. [cite: 195]
+
+| Phase / Period | Tasks | Milestone |
+| :--- | :--- | :--- |
+| **Community Bonding**<br>May 1 - May 26 | Set up full Joplin development environment (desktop + Android emulator) Study SyncTargetWebDAV.ts and FileApiDriverWebDav.ts in depth - these are the closest analogues to what will be built Study LockHandler.ts and the sync lock protocol Study the settings Ul pattern in ConfigScreen Submit first PR to Joplin (triaged bug fix) Write and post technical design document on the forum for mentor feedback Finalise architecture decisions with mentor @Daeraxa [cite: 196] | Approved design doc<br>Dev environment ready<br>First PR submitted [cite: 196] |
+| **Phase 1- Discovery Layer**<br>May 27 - Jun 9 (2 weeks, \~25hr) | Implement LANDiscovery.ts with mDNS service announcement Test discovery on Windows (desktop → desktop) Investigate Android NSD API implement bridge if react-native-zeroconf insufficient. Write unit tests for LANDiscovery.ts [cite: 196] | Two Joplin instances discover each other automatically on LAN [cite: 196] |
+| **Phase 2- HTTP Server**<br>Jun 10 - Jun 30 (3 weeks, \~40hr) | Implement LANSyncServer.ts - HTTP server with all endpoints Implement auth handshake (PSK + HMAC-SHA256 challenge-response) Implement manifest generation endpoint Implement item CRUD endpoints. Integrate Joplin's lock protocol into the server. Write unit tests for the server [cite: 196] | Working HTTP server that exposes a FileApi-compatible interface over LAN [cite: 196] |
+| **Phase 3- FileApi Driver**<br>Jul 1 - Jul 14 (2 weeks, \~30hr) | Implement FileApiDriverLAN.ts. Wire FileApiDriverLAN into SyncTargetLAN.ts Register SyncTargetLAN in SyncTargetRegistry.ts First end-to-end sync between two desktop instances Write unit tests for FileApiDriverLAN.ts [cite: 197] | Full sync working between two desktop Joplin instances over LAN [cite: 197] |
+| **Midterm Evaluation**<br>Jul 14 - Jul 21 (1 week buffer) | Address all mentor feedback from phases 1-3. Fix bugs identified in end-to-end testing Ensure unit test coverage is adequate Midterm evaluation submission [cite: 197] | Midterm evaluation passed Desktop sync stable [cite: 197] |
+| **Phase 4- Settings UI**<br>Jul 22 - Aug 4 (2 weeks, \~25hr)<br><br>**Phase 5- Android**<br>Aug 5 - Aug 18 (2 weeks, \~30hr)<br><br>**Phase 6- Polish & Docs**<br>Aug 19 - Sep 1 (2 weeks, \~25hr)<br><br>**Final Submission**<br>Sep 1 - Sep 8 | Add LAN sync to the settings screen (host/client mode toggle) PSK generation and display in host mode PSK entry in client mode Discovered devices list with connection status Error state handling (host unreachable, auth failure) Enable SyncTargetLAN in the Android build Test andfix any Android-specific issues with the HTTP client. Implement NSD-based discovery on Android if needed. Test cross-platform sync: Windows desktop Android Test cross-platform sync: Android - Android Full edge case testing (large libraries, network interruption, concurrent requests) Integration tests (two in-process instances over localhost) User documentation. Developer documentation and code comments Final PR review and cleanup Final code submission to Google GSoC final report. Forum post with project summary and learnings [cite: 197] | LAN sync fully configurable from Joplin settings Ul<br><br>LAN sync working between Windows and Android<br><br>PR ready for merge Full documentation All tests passing<br><br>GSoC final submission [cite: 197] |
+
+Hour breakdown: Community bonding (unpaid) + Phase 1 (25hr) + Phase 2 (40hr) + Phase 3 (30hr) + Midterm buffer (included in phases) + Phase 4 (25hr) + Phase 5 (30hr) + Phase 6 (25hr) = 175 hours total coding time. [cite: 198]
+
+-----
+
+## 5. Deliverables [cite: 199]
+
+At the end of the GSoC period, the following will exist as merged or review-ready pull requests: [cite: 200]
+
+| Deliverable | Description | Priority |
+| :--- | :--- | :--- |
+| **SyncTargetLAN.ts** | New sync target implementing BaseSyncTarget. Registers 'lan' as a sync method in Joplin. [cite: 201] | Core [cite: 201] |
+| **FileApiDriverLAN.ts** | FileApi driver that translates storage calls into HTTP requests to the host. [cite: 201] | Core [cite: 201] |
+| **LANSyncServer.ts** | HTTP server for host mode: auth, manifest, CRUD, lock protocol. [cite: 201] | Core [cite: 201] |
+| **LANDiscovery.ts** | mDNS service announcement and discovery for zero-config device detection. [cite: 201] | Core [cite: 201] |
+| **Settings Ul** | Host/client toggle, PSK management, discovered devices panel in ConfigScreen. [cite: 202] | Core [cite: 202] |
+| **Android support** | LAN sync enabled on Android with NSD-based discovery. Cross-platform sync verified. [cite: 202] | Core [cite: 202] |
+| **Unit tests** | Jest tests for all new modules: auth, discovery, delta computation, FileApi driver. [cite: 202] | Core [cite: 202] |
+| **Integration tests** | Two in-process instances syncing over localhost, covering full flow and conflict resolution. [cite: 202] | Core [cite: 202] |
+| **User documentation** | Setup guide, device pairing instructions, troubleshooting section. [cite: 202] | Core [cite: 202] |
+| **Developer documentation** | Architecture overview, API reference, extension points for future contributors. [cite: 202] | Core [cite: 202] |
+| **TLS support (stretch)** | Optional: wrap HTTP server in HTTPS with self-signed cert exchange if time permits. [cite: 202] | Stretch [cite: 202] |
+| **Auto host election (stretch)** | Optional: negotiate host automatically when multiple Joplin instances are present. [cite: 202] | Stretch [cite: 202] |
+
+-----
+
+## 6. Availability [cite: 203]
+
+| Area | Detail |
+| :--- | :--- |
+| **Weekly hours** | 35-40 hours per week. I treat GSoC as a full-time commitment for the coding period. My college semester ends before the coding period begins, so there are no academic conflicts. [cite: 204] |
+| **Timezone** | IST (UTC+5:30). I am available for communication during European afternoon and US morning hours. [cite: 204] |
+| **Communication** | I will post a short weekly progress update on the Joplin forum every Friday. I am available on the forum and via direct message daily. I will open draft PRs early and update them frequently so mentors can follow progress in real time. [cite: 204] |
+| **Other commitments** | No internship, part-time work, or other significant commitments during the GSoC coding period (May 27-September 8). [cite: 204] |
+| **Post-GSoC** | I intend to continue contributing to Joplin after the programme ends. Specifically, I would like to implement TLS transport and investigate automatic host election as follow-up contributions. [cite: 204] |
+
+### Why Joplin [cite: 205]
+
+I use Joplin daily. This is not a project I picked because it seemed achievable - it is a project I picked because the missing feature frustrates me as a user and I believe I have the specific background to implement it well. [cite: 206]
+
+Submitted by Abhijeeth V N. abhijeethvn2006@gmail.com [github.com/ABHIJEETH-V-N-GS0C](https://www.google.com/search?q=https://github.com/ABHIJEETH-V-N-GS0C) 2026 Joplin Idea 9: LAN Sync [cite: 207]
+Al usage disclosure: Grammar checking only. [cite: 207] All technical decisions, architecture proposals, code design, and implementation strategies in this document are original and informed by personal study of the Joplin codebase and prior networking projects. [cite: 208]

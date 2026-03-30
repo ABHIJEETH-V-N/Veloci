@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlowForge - Minimal Backend Flow Builder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-dot"></span>
+                <div>
+                    <h1>FlowForge</h1>
+                    <p>Minimal backend flow builder</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <button id="theme-toggle" class="ghost-btn" type="button" aria-label="Toggle dark mode">Dark Mode</button>
+                <button id="add-node" class="primary-btn" type="button">+ Add Node</button>
+            </div>
+        </header>
+
+        <main class="studio-grid">
+            <aside class="panel left-panel">
+                <div class="panel-header">
+                    <h2>Node Library</h2>
+                    <span class="pill">Quick Add</span>
+                </div>
+                <div class="node-list">
+                    <button class="node-card" data-template-type="Trigger" data-template-title="Webhook" type="button">
+                        <strong>Trigger</strong>
+                        <small>Webhook / Scheduler</small>
+                    </button>
+                    <button class="node-card" data-template-type="Logic" data-template-title="Condition" type="button">
+                        <strong>Logic</strong>
+                        <small>Filter / Route / Transform</small>
+                    </button>
+                    <button class="node-card" data-template-type="Action" data-template-title="Database" type="button">
+                        <strong>Action</strong>
+                        <small>SQL / Queue / API call</small>
+                    </button>
+                </div>
+
+                <p class="hint">Tip: Right click on the board to open quick actions.</p>
+            </aside>
+
+            <section class="canvas-wrap">
+                <div class="canvas-toolbar">
+                    <span class="flow-name">Order Pipeline / editable board</span>
+                    <div class="canvas-controls">
+                        <span class="canvas-note">Drag nodes to reposition</span>
+                    </div>
+                </div>
+
+                <div id="flow-board" class="canvas-grid" aria-label="Editable flow board"></div>
+
+                <menu id="context-menu" class="context-menu" aria-label="Custom context menu">
+                    <button type="button" data-action="add-trigger">Add Trigger Node</button>
+                    <button type="button" data-action="add-logic">Add Logic Node</button>
+                    <button type="button" data-action="add-action">Add Action Node</button>
+                    <hr>
+                    <button type="button" data-action="rename">Rename Node</button>
+                    <button type="button" data-action="duplicate">Duplicate Node</button>
+                    <button type="button" data-action="delete">Delete Node</button>
+                    <hr>
+                    <button type="button" data-action="set-trigger">Set Type: Trigger</button>
+                    <button type="button" data-action="set-logic">Set Type: Logic</button>
+                    <button type="button" data-action="set-action">Set Type: Action</button>
+                </menu>
+            </section>
+
+            <aside class="panel right-panel">
+                <div class="panel-header">
+                    <h2>Inspector</h2>
+                    <span class="pill active">Selected</span>
+                </div>
+
+                <section class="config-block">
+                    <h3>Node Details</h3>
+                    <dl>
+                        <div>
+                            <dt>Title</dt>
+                            <dd id="inspector-title">Webhook</dd>
+                        </div>
+                        <div>
+                            <dt>Type</dt>
+                            <dd id="inspector-type">Trigger</dd>
+                        </div>
+                        <div>
+                            <dt>Position</dt>
+                            <dd id="inspector-position">120, 120</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <section class="config-block">
+                    <h3>Shortcuts</h3>
+                    <ul class="run-list">
+                        <li><span>Double click node</span><b>Rename</b></li>
+                        <li><span>Drag node</span><b>Move</b></li>
+                        <li><span>Right click</span><b>Menu</b></li>
+                    </ul>
+                </section>
+
+                <section class="config-block">
+                    <h3>Board State</h3>
+                    <pre>{
+  "editable": true,
+  "theme": "light",
+  "context_menu": "enabled"
+}</pre>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const board = document.getElementById("flow-board");
+            const addNodeBtn = document.getElementById("add-node");
+            const themeToggleBtn = document.getElementById("theme-toggle");
+            const contextMenu = document.getElementById("context-menu");
+            const libraryButtons = document.querySelectorAll("[data-template-type]");
+
+            const inspectorTitle = document.getElementById("inspector-title");
+            const inspectorType = document.getElementById("inspector-type");
+            const inspectorPosition = document.getElementById("inspector-position");
+
+            let nodeId = 4;
+            let selectedId = 1;
+            let contextTargetId = null;
+            let lastBoardClick = { x: 120, y: 120 };
+
+            let nodes = [
+                { id: 1, type: "Trigger", title: "Webhook", subtitle: "POST /orders", x: 80, y: 100 },
+                { id: 2, type: "Logic", title: "Validate Payload", subtitle: "amount > 0", x: 360, y: 230 },
+                { id: 3, type: "Action", title: "Insert DB Row", subtitle: "table: orders", x: 650, y: 120 }
+            ];
+
+            function applyTheme(theme) {
+                document.body.setAttribute("data-theme", theme);
+                themeToggleBtn.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+                localStorage.setItem("flowforge-theme", theme);
+            }
+
+            function clamp(value, min, max) {
+                return Math.max(min, Math.min(max, value));
+            }
+
+            function getTypeClass(type) {
+                return "node-" + String(type).toLowerCase();
+            }
+
+            function updateInspector() {
+                const node = nodes.find((item) => item.id === selectedId);
+                if (!node) {
+                    inspectorTitle.textContent = "None";
+                    inspectorType.textContent = "-";
+                    inspectorPosition.textContent = "-";
+                    return;
+                }
+
+                inspectorTitle.textContent = node.title;
+                inspectorType.textContent = node.type;
+                inspectorPosition.textContent = Math.round(node.x) + ", " + Math.round(node.y);
+            }
+
+            function renderNodes() {
+                board.innerHTML = "";
+                nodes.forEach((node) => {
+                    const card = document.createElement("article");
+                    card.className = "flow-node " + getTypeClass(node.type) + (node.id === selectedId ? " selected" : "");
+                    card.style.left = node.x + "px";
+                    card.style.top = node.y + "px";
+                    card.dataset.nodeId = String(node.id);
+                    card.innerHTML =
+                        "<p class=\"node-type\">" + node.type + "</p>" +
+                        "<h4>" + node.title + "</h4>" +
+                        "<small>" + node.subtitle + "</small>";
+
+                    card.addEventListener("pointerdown", onNodePointerDown);
+                    card.addEventListener("click", () => {
+                        selectedId = node.id;
+                        updateInspector();
+                        renderNodes();
+                    });
+                    card.addEventListener("dblclick", () => renameNode(node.id));
+                    card.addEventListener("contextmenu", (event) => {
+                        event.preventDefault();
+                        contextTargetId = node.id;
+                        openContextMenu(event.clientX, event.clientY, true);
+                    });
+
+                    board.appendChild(card);
+                });
+
+                updateInspector();
+            }
+
+            function addNode(type, title, x, y) {
+                const rect = board.getBoundingClientRect();
+                const newNode = {
+                    id: nodeId++,
+                    type: type,
+                    title: title || (type + " Node"),
+                    subtitle: "new step",
+                    x: clamp(x, 10, rect.width - 250),
+                    y: clamp(y, 10, rect.height - 140)
+                };
+                nodes.push(newNode);
+                selectedId = newNode.id;
+                renderNodes();
+            }
+
+            function renameNode(id) {
+                const node = nodes.find((item) => item.id === id);
+                if (!node) {
+                    return;
+                }
+                const name = window.prompt("Node title", node.title);
+                if (!name) {
+                    return;
+                }
+                node.title = name.trim() || node.title;
+                renderNodes();
+            }
+
+            function deleteNode(id) {
+                if (nodes.length <= 1) {
+                    return;
+                }
+                nodes = nodes.filter((item) => item.id !== id);
+                if (selectedId === id) {
+                    selectedId = nodes[0].id;
+                }
+                renderNodes();
+            }
+
+            function duplicateNode(id) {
+                const source = nodes.find((item) => item.id === id);
+                if (!source) {
+                    return;
+                }
+                addNode(source.type, source.title + " Copy", source.x + 30, source.y + 30);
+            }
+
+            function setNodeType(id, type) {
+                const node = nodes.find((item) => item.id === id);
+                if (!node) {
+                    return;
+                }
+                node.type = type;
+                renderNodes();
+            }
+
+            function onNodePointerDown(event) {
+                const target = event.currentTarget;
+                const id = Number(target.dataset.nodeId);
+                const node = nodes.find((item) => item.id === id);
+                if (!node) {
+                    return;
+                }
+
+                selectedId = id;
+                renderNodes();
+
+                const boardRect = board.getBoundingClientRect();
+                const shiftX = event.clientX - target.getBoundingClientRect().left;
+                const shiftY = event.clientY - target.getBoundingClientRect().top;
+
+                function onPointerMove(moveEvent) {
+                    node.x = clamp(moveEvent.clientX - boardRect.left - shiftX, 10, boardRect.width - 250);
+                    node.y = clamp(moveEvent.clientY - boardRect.top - shiftY, 10, boardRect.height - 140);
+                    target.style.left = node.x + "px";
+                    target.style.top = node.y + "px";
+                    updateInspector();
+                }
+
+                function onPointerUp() {
+                    document.removeEventListener("pointermove", onPointerMove);
+                    document.removeEventListener("pointerup", onPointerUp);
+                }
+
+                document.addEventListener("pointermove", onPointerMove);
+                document.addEventListener("pointerup", onPointerUp);
+            }
+
+            function openContextMenu(x, y, hasNodeTarget) {
+                contextMenu.classList.add("open");
+                contextMenu.style.left = x + "px";
+                contextMenu.style.top = y + "px";
+
+                contextMenu.querySelectorAll("[data-action='rename'], [data-action='duplicate'], [data-action='delete'], [data-action='set-trigger'], [data-action='set-logic'], [data-action='set-action']")
+                    .forEach((item) => {
+                        item.disabled = !hasNodeTarget;
+                    });
+            }
+
+            function closeContextMenu() {
+                contextMenu.classList.remove("open");
+                contextTargetId = null;
+            }
+
+            addNodeBtn.addEventListener("click", () => {
+                addNode("Action", "New Step", lastBoardClick.x, lastBoardClick.y);
+            });
+
+            themeToggleBtn.addEventListener("click", () => {
+                const current = document.body.getAttribute("data-theme") === "dark" ? "dark" : "light";
+                applyTheme(current === "dark" ? "light" : "dark");
+            });
+
+            libraryButtons.forEach((button) => {
+                button.addEventListener("click", () => {
+                    const type = button.dataset.templateType || "Action";
+                    const title = button.dataset.templateTitle || "Node";
+                    addNode(type, title, lastBoardClick.x, lastBoardClick.y);
+                });
+            });
+
+            board.addEventListener("pointerdown", (event) => {
+                if (!event.target.closest(".flow-node")) {
+                    selectedId = null;
+                    updateInspector();
+                    renderNodes();
+                }
+            });
+
+            board.addEventListener("click", (event) => {
+                const boardRect = board.getBoundingClientRect();
+                lastBoardClick.x = clamp(event.clientX - boardRect.left, 10, boardRect.width - 250);
+                lastBoardClick.y = clamp(event.clientY - boardRect.top, 10, boardRect.height - 140);
+            });
+
+            board.addEventListener("contextmenu", (event) => {
+                if (event.target.closest(".flow-node")) {
+                    return;
+                }
+                event.preventDefault();
+                const boardRect = board.getBoundingClientRect();
+                lastBoardClick.x = clamp(event.clientX - boardRect.left, 10, boardRect.width - 250);
+                lastBoardClick.y = clamp(event.clientY - boardRect.top, 10, boardRect.height - 140);
+                openContextMenu(event.clientX, event.clientY, false);
+            });
+
+            contextMenu.addEventListener("click", (event) => {
+                const button = event.target.closest("button[data-action]");
+                if (!button) {
+                    return;
+                }
+
+                const action = button.dataset.action;
+                if (action === "add-trigger") {
+                    addNode("Trigger", "Webhook", lastBoardClick.x, lastBoardClick.y);
+                }
+                if (action === "add-logic") {
+                    addNode("Logic", "Condition", lastBoardClick.x, lastBoardClick.y);
+                }
+                if (action === "add-action") {
+                    addNode("Action", "Database", lastBoardClick.x, lastBoardClick.y);
+                }
+
+                if (contextTargetId) {
+                    if (action === "rename") {
+                        renameNode(contextTargetId);
+                    }
+                    if (action === "duplicate") {
+                        duplicateNode(contextTargetId);
+                    }
+                    if (action === "delete") {
+                        deleteNode(contextTargetId);
+                    }
+                    if (action === "set-trigger") {
+                        setNodeType(contextTargetId, "Trigger");
+                    }
+                    if (action === "set-logic") {
+                        setNodeType(contextTargetId, "Logic");
+                    }
+                    if (action === "set-action") {
+                        setNodeType(contextTargetId, "Action");
+                    }
+                }
+
+                closeContextMenu();
+            });
+
+            document.addEventListener("click", (event) => {
+                if (!event.target.closest("#context-menu")) {
+                    closeContextMenu();
+                }
+            });
+
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape") {
+                    closeContextMenu();
+                }
+            });
+
+            applyTheme(localStorage.getItem("flowforge-theme") || "light");
+            renderNodes();
+        })();
+    </script>
+
+</body>
+</html>

@@ -1,3 +1,38 @@
+# -----------------------------
+# OS junk
+# -----------------------------
 .DS_Store
+Thumbs.db
+Desktop.ini
+
+# -----------------------------
+# Editor / IDE artifacts
+# -----------------------------
+.idea/
 .cproject
-.vscode files
+*.swp
+*.swo
+*~
+
+# Ignore local VS Code state, but allow shared project config.
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# -----------------------------
+# Rust build artifacts
+# -----------------------------
+**/target/
+**/*.rs.bk
+
+# -----------------------------
+# Local env / runtime noise
+# -----------------------------
+.env
+.env.*
+!.env.example
+*.log
+tmp/
+temp/
