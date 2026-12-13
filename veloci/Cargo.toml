@@ -2,5 +2,14 @@
 name = "veloci"
 version = "0.1.0"
 edition = "2024"
+authors = ["Abhijeeth V N"]
+description = "A lightweight, zero-dependency, multi-threaded HTTP toolkit for Rust."
+license = "MIT"
+repository = "https://github.com/ABHIJEETH-VN/veloci"
+readme = "README.md"
+keywords = ["http", "web", "server", "router", "microframework"]
+categories = ["network-programming", "web-programming::http-server"]
+
+
 
 [dependencies]
